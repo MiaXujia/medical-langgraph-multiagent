@@ -9,14 +9,27 @@ Endpoints:
 """
 
 from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ..graph.clinical_pipeline import get_pipeline
+from ..graph.state import ClinicalState
 from ..services.icd10_service import search_icd10_by_text, lookup_icd10, get_drg_group
 from ..services.drug_interaction import check_interactions, enrich_interactions_for_display
 
 router = APIRouter(tags=["Clinical Decision"])
+
+
+@lru_cache(maxsize=1)
+def _sample_descriptions() -> frozenset[str]:
+    path = Path(__file__).resolve().parents[2] / "data" / "sample_patients.json"
+    cases = json.loads(path.read_text(encoding="utf-8"))
+    return frozenset(case["description"].strip() for case in cases)
 
 
 # ---- Request / Response models ----
@@ -43,6 +56,8 @@ class AnalyzeResponse(BaseModel):
     treatment_plan: dict | None = None
     coding_result: dict | None = None
     audit_result: dict | None = None
+    needs_more_info: bool = False
+    is_sample_case: bool = False
     errors: list[str] = Field(default_factory=list)
 
 
@@ -58,7 +73,7 @@ class DDICheckRequest(BaseModel):
 # ---- Endpoints ----
 
 @router.post("/clinical/analyze", response_model=AnalyzeResponse)
-async def analyze_patient(req: AnalyzeRequest):
+def analyze_patient(req: AnalyzeRequest):
     """
     Run the full 5-agent clinical decision pipeline.
 
@@ -71,8 +86,12 @@ async def analyze_patient(req: AnalyzeRequest):
     pipeline = get_pipeline()
 
     try:
+        state = ClinicalState(
+            raw_input=req.patient_description,
+            is_sample_case=req.patient_description.strip() in _sample_descriptions(),
+        )
         result = pipeline.invoke(
-            {"raw_input": req.patient_description},
+            state.model_dump(),
             config={"configurable": {"thread_id": req.thread_id}},
         )
         return AnalyzeResponse(
@@ -81,6 +100,8 @@ async def analyze_patient(req: AnalyzeRequest):
             treatment_plan=result.get("treatment_plan"),
             coding_result=result.get("coding_result"),
             audit_result=result.get("audit_result"),
+            needs_more_info=result.get("needs_more_info", False),
+            is_sample_case=state.is_sample_case,
             errors=result.get("errors", []),
         )
     except Exception as e:

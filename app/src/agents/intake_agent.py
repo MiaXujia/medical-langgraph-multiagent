@@ -23,7 +23,7 @@ INTAKE_SYSTEM_PROMPT = """You are an expert medical intake specialist. Your job 
 Extract the following fields as a JSON object:
 {
   "name": "patient name or 'Unknown'",
-  "age": <integer>,
+  "age": <integer or null>,
   "gender": "male|female|other|unknown",
   "chief_complaint": "main reason for visit",
   "symptoms": [
@@ -52,7 +52,7 @@ Extract the following fields as a JSON object:
 
 Rules:
 - If a field is not mentioned, use reasonable defaults or null.
-- Age must be a positive integer. If unclear, estimate from context.
+- Use the stated age as an integer. If no age is stated, return null.
 - Always identify the chief complaint even if not explicitly stated.
 - Return ONLY valid JSON, no markdown fences."""
 

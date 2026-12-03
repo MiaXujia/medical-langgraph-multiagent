@@ -42,6 +42,7 @@ class ClinicalState(BaseModel):
 
     # ---- Input ----
     raw_input: str = Field(default="", description="Raw patient description text")
+    is_sample_case: bool = Field(default=False, description="Input matches a built-in fictional case")
 
     # ---- Intake Agent output ----
     patient_info: Optional[dict] = Field(

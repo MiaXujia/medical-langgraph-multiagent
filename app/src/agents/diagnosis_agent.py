@@ -49,7 +49,7 @@ Rules:
 - Confidence scores must be between 0 and 1.
 - Provide at least 2-3 differential diagnoses.
 - List evidence from the patient data that supports each diagnosis.
-- If critical information is missing, set needs_more_info to true.
+- If critical information is missing, set needs_more_info to true and list what is missing in clinical_notes.
 - Use standard medical terminology and ICD-10 code hints.
 - Use the provided GraphRAG candidate diseases as supporting context, not as mandatory answers.
 - Return ONLY valid JSON, no markdown fences."""

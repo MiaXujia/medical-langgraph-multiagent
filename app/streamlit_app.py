@@ -40,7 +40,10 @@ def api_get(base_url: str, path: str) -> dict[str, Any]:
 
 def render_json_block(title: str, payload: Any) -> None:
     st.markdown(f"#### {title}")
-    st.json(payload, expanded=2)
+    if payload is None:
+        st.caption("暂无结果")
+    else:
+        st.json(payload, expanded=2)
 
 
 def parse_list_input(raw_text: str) -> list[str]:
@@ -169,7 +172,18 @@ def render_analysis_tab(base_url: str, sample_cases: list[dict[str, Any]]) -> No
                 st.error(f"调用分析接口失败：{exc}")
                 return
 
-        st.success("分析完成")
+        is_sample_case = result.get("is_sample_case", False)
+        if is_sample_case and result.get("needs_more_info"):
+            st.info("内置模拟病例。诊断结果保留了待补充信息，后续步骤仅作流程演示。")
+        elif is_sample_case:
+            st.caption("内置模拟病例，仅用于流程演示。")
+
+        if result.get("needs_more_info") and not is_sample_case:
+            st.warning("还需要补充病例信息。请查看下方诊断结果中的说明，补充后重新提交。")
+        elif result.get("errors"):
+            st.warning("部分分析步骤失败，请查看下方错误信息。")
+        else:
+            st.success("分析完成")
         render_workflow_timeline(result)
         render_agent_collaboration_guide()
 

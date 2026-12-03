@@ -1,10 +1,8 @@
 """
 LangGraph clinical decision pipeline orchestrator.
 
-Wires the five agents into a sequential pipeline with conditional routing:
-
-    Intake -> Diagnosis --(needs_more_info?)--> Intake (loop back)
-                       \--(ready)-----------> Treatment -> Coding -> Audit -> END
+Runs the five agents in sequence. Live inputs stop when diagnosis requires
+more information. Built-in fictional cases can demonstrate the full workflow.
 """
 
 from __future__ import annotations
@@ -19,14 +17,13 @@ from ..agents.coding_agent import coding_agent
 from ..agents.audit_agent import audit_agent
 
 
+def _route_after_intake(state: ClinicalState) -> str:
+    return "diagnosis" if state.patient_info else END
+
+
 def _route_after_diagnosis(state: ClinicalState) -> str:
-    """
-    Conditional edge after Diagnosis Agent.
-    If the agent determines more patient info is needed, route back to Intake.
-    Otherwise proceed to Treatment.
-    """
-    if state.needs_more_info:
-        return "intake"
+    if not state.diagnosis or (state.needs_more_info and not state.is_sample_case):
+        return END
     return "treatment"
 
 
@@ -48,13 +45,17 @@ def build_clinical_pipeline(checkpointer=None):
 
     # --- Define edges ---
     workflow.set_entry_point("intake")
-    workflow.add_edge("intake", "diagnosis")
+    workflow.add_conditional_edges(
+        "intake",
+        _route_after_intake,
+        {"diagnosis": "diagnosis", END: END},
+    )
 
     workflow.add_conditional_edges(
         "diagnosis",
         _route_after_diagnosis,
         {
-            "intake": "intake",
+            END: END,
             "treatment": "treatment",
         },
     )

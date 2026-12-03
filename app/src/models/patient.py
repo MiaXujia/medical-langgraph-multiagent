@@ -62,7 +62,7 @@ class PatientInfo(BaseModel):
     """Core patient information for intake processing."""
     patient_id: Optional[str] = None
     name: str
-    age: int
+    age: Optional[int] = None
     gender: Gender
     chief_complaint: str
     symptoms: list[Symptom] = Field(default_factory=list)

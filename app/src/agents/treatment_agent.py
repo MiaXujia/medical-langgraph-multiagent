@@ -85,12 +85,19 @@ def treatment_agent(state) -> dict:
         ensure_ascii=False,
     )
 
+    request = "Provide a comprehensive treatment plan with drug interaction checks."
+    if state.is_sample_case and state.needs_more_info:
+        request = (
+            "Demonstrate the treatment workflow for this fictional sample. "
+            "State which suggestions depend on missing findings and do not invent those findings. "
+            "Include drug interaction checks."
+        )
     messages = [
         SystemMessage(content=TREATMENT_SYSTEM_PROMPT),
         HumanMessage(
             content=(
                 f"Clinical context:\n\n{context}\n\n"
-                "Provide a comprehensive treatment plan with drug interaction checks."
+                f"{request}"
             )
         ),
     ]

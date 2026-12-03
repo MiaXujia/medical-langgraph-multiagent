@@ -24,8 +24,6 @@ def patient_to_fhir(patient_info: dict) -> dict:
     gender_map = {"male": "male", "female": "female", "other": "other", "unknown": "unknown"}
     gender = gender_map.get(patient_info.get("gender", "unknown"), "unknown")
 
-    birth_year = date.today().year - patient_info.get("age", 0)
-
     resource = {
         "resourceType": "Patient",
         "id": patient_info.get("patient_id", ""),
@@ -36,8 +34,12 @@ def patient_to_fhir(patient_info: dict) -> dict:
             }
         ],
         "gender": gender,
-        "birthDate": f"{birth_year}-01-01",
     }
+
+    age = patient_info.get("age")
+    if age is not None:
+        birth_year = date.today().year - age
+        resource["birthDate"] = f"{birth_year}-01-01"
 
     allergies = patient_info.get("allergies", [])
     if allergies:
